@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Stack Reversal — Interactive Visualizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0d14;
+    --bg-2:#0d1119;
+    --panel:#121728;
+    --panel-2:#171d33;
+    --border:#252c46;
+    --border-soft:#1b2138;
+    --text:#eef0fa;
+    --text-dim:#8890ac;
+    --text-dimmer:#5b627e;
+    --push:#7c6cf6;
+    --push-2:#5b4bd6;
+    --push-glow: rgba(124,108,246,.5);
+    --pop:#1fe0c4;
+    --pop-2:#0fb8a0;
+    --pop-glow: rgba(31,224,196,.45);
+    --warn:#ff6b6b;
+    --warn-glow: rgba(255,107,107,.4);
+    --radius-lg:20px;
+    --radius-md:14px;
+    --radius-sm:9px;
+    --font-display:'Poppins', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+    --ease-bounce: cubic-bezier(.34,1.56,.64,1);
+    --ease-smooth: cubic-bezier(.22,1,.36,1);
+  }
+
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-display);
+    min-height:100vh;
+    position:relative;
+    overflow-x:hidden;
+  }
+
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+    background:
+      radial-gradient(600px 400px at 15% -5%, rgba(124,108,246,.16), transparent 60%),
+      radial-gradient(500px 380px at 90% 10%, rgba(31,224,196,.10), transparent 60%),
+      radial-gradient(800px 500px at 50% 110%, rgba(124,108,246,.08), transparent 60%);
+  }
+
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+    opacity:.35;
+    background-image:
+      linear-gradient(var(--border-soft) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border-soft) 1px, transparent 1px);
+    background-size:48px 48px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black, transparent 70%);
+  }
+
+  #root{ position:relative; z-index:1; }
+
+  ::selection{ background:var(--push); color:#fff; }
+
+  a, button, input{ font-family:inherit; }
+
+  :focus-visible{
+    outline:2px solid var(--pop);
+    outline-offset:3px;
+    border-radius:6px;
+  }
+
+  /* ---------- layout shells ---------- */
+  .wrap{ max-width:1160px; margin:0 auto; padding:0 28px; }
+
+  nav.topbar{
+    position:sticky; top:0; z-index:40;
+    backdrop-filter: blur(14px) saturate(140%);
+    background:rgba(10,13,20,.65);
+    border-bottom:1px solid var(--border-soft);
+  }
+  .topbar-inner{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 28px;
+    max-width:1160px; margin:0 auto;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand-mark{
+    width:34px; height:34px; border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(145deg, var(--push), var(--push-2));
+    box-shadow:0 4px 18px var(--push-glow);
+    color:#fff;
+  }
+  .brand-name{ font-weight:700; letter-spacing:.2px; font-size:16px; }
+  .brand-sub{ font-size:11px; color:var(--text-dimmer); font-family:var(--font-mono); letter-spacing:.06em; }
+  .topbar-badge{
+    display:flex; align-items:center; gap:7px;
+    font-family:var(--font-mono); font-size:12px; color:var(--text-dim);
+    border:1px solid var(--border); padding:7px 12px; border-radius:999px;
+    background:rgba(255,255,255,.02);
+  }
+  .topbar-badge .dot{ width:6px; height:6px; border-radius:50%; background:var(--pop); box-shadow:0 0 8px var(--pop-glow); animation:pulseDot 2s ease-in-out infinite; }
+
+  @keyframes pulseDot{ 0%,100%{opacity:1; transform:scale(1);} 50%{opacity:.5; transform:scale(.8);} }
+
+  /* ---------- hero ---------- */
+  .hero{ padding:76px 0 40px; text-align:center; }
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:var(--font-mono); font-size:12px; letter-spacing:.12em;
+    color:var(--push); text-transform:uppercase;
+    padding:7px 14px; border:1px solid rgba(124,108,246,.35);
+    border-radius:999px; background:rgba(124,108,246,.08);
+    margin-bottom:26px;
+    animation: fadeUp .7s var(--ease-smooth) both;
+  }
+  h1.headline{
+    font-size:clamp(34px, 5.4vw, 58px);
+    font-weight:800;
+    line-height:1.08;
+    letter-spacing:-0.02em;
+    margin:0 0 18px;
+    animation: fadeUp .7s .06s var(--ease-smooth) both;
+  }
+  h1.headline .accent{
+    background:linear-gradient(100deg, var(--push) 10%, var(--pop) 90%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .sub{
+    max-width:600px; margin:0 auto 36px;
+    color:var(--text-dim); font-size:16px; line-height:1.65;
+    animation: fadeUp .7s .12s var(--ease-smooth) both;
+  }
+
+  @keyframes fadeUp{ from{ opacity:0; transform:translateY(16px);} to{opacity:1; transform:translateY(0);} }
+
+  .input-panel{
+    max-width:560px; margin:0 auto;
+    animation: fadeUp .7s .18s var(--ease-smooth) both;
+  }
+  .input-row{
+    display:flex; gap:10px; align-items:stretch;
+    background:var(--panel); border:1px solid var(--border);
+    padding:8px; border-radius:16px;
+    box-shadow: 0 20px 50px -25px rgba(0,0,0,.7);
+  }
+  .input-icon-wrap{
+    display:flex; align-items:center; padding:0 6px 0 10px; color:var(--text-dimmer);
+  }
+  .word-input{
+    flex:1; background:transparent; border:none; outline:none;
+    color:var(--text); font-family:var(--font-mono); font-size:17px;
+    letter-spacing:.03em; padding:12px 4px;
+  }
+  .word-input::placeholder{ color:var(--text-dimmer); }
+  .word-input.shake{ animation: shake .42s var(--ease-smooth); }
+  @keyframes shake{
+    10%,90%{ transform:translateX(-2px); }
+    20%,80%{ transform:translateX(4px); }
+    30%,50%,70%{ transform:translateX(-7px); }
+    40%,60%{ transform:translateX(7px); }
+  }
+
+  .btn{
+    border:none; cursor:pointer; font-weight:600; font-family:var(--font-display);
+    display:inline-flex; align-items:center; gap:8px; justify-content:center;
+    border-radius:11px; transition: transform .16s var(--ease-smooth), box-shadow .2s ease, filter .2s ease;
+  }
+  .btn:active{ transform:scale(.96); }
+  .btn-primary{
+    background:linear-gradient(120deg, var(--push), var(--push-2) 60%, var(--push));
+    background-size:200% 100%; background-position:0% 0%;
+    color:#fff; padding:12px 22px; font-size:14.5px;
+    box-shadow:0 10px 26px -10px var(--push-glow);
+  }
+  .btn-primary:hover{ background-position:100% 0%; box-shadow:0 12px 30px -8px var(--push-glow); }
+  .btn-primary:disabled{ opacity:.45; cursor:not-allowed; filter:grayscale(.3); }
+
+  .hint-row{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:10px; padding:0 4px;
+  }
+  .hint{ font-size:12px; color:var(--text-dimmer); font-family:var(--font-mono); }
+  .hint.warn{ color:var(--warn); display:flex; align-items:center; gap:5px; }
+
+  /* ---------- stage ---------- */
+  .stage-section{ padding:26px 0 10px; }
+  .result-banner{
+    max-width:640px; margin:0 auto 34px; text-align:center;
+    min-height:64px;
+  }
+  .result-word{
+    font-family:var(--font-mono); font-weight:700;
+    font-size:clamp(26px, 4.4vw, 40px);
+    letter-spacing:.08em;
+    background:linear-gradient(100deg, var(--pop), var(--push) 85%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    display:inline-flex; align-items:center; gap:12px;
+    animation: resultPop .55s var(--ease-bounce) both;
+  }
+  @keyframes resultPop{ from{ opacity:0; transform:scale(.7) translateY(10px); } to{ opacity:1; transform:scale(1) translateY(0);} }
+
+  .stage{
+    display:grid;
+    grid-template-columns: 1fr 1.3fr 1fr;
+    gap:18px;
+    align-items:stretch;
+  }
+  @media (max-width: 860px){
+    .stage{ grid-template-columns:1fr; }
+  }
+
+  .col{
+    background:linear-gradient(180deg, var(--panel), var(--panel) 60%, var(--panel-2));
+    border:1px solid var(--border);
+    border-radius:var(--radius-lg);
+    padding:20px 18px 24px;
+    min-height:360px;
+    display:flex; flex-direction:column;
+    position:relative;
+    overflow:hidden;
+  }
+  .col-head{
+    display:flex; align-items:center; gap:9px;
+    margin-bottom:18px; padding-bottom:14px;
+    border-bottom:1px dashed var(--border);
+  }
+  .col-head .ic{ color:var(--text-dim); }
+  .col-title{ font-family:var(--font-mono); font-size:12px; letter-spacing:.1em; color:var(--text-dim); text-transform:uppercase; }
+  .col-title b{ color:var(--text); }
+  .col-count{
+    margin-left:auto; font-family:var(--font-mono); font-size:11px;
+    color:var(--text-dimmer); background:rgba(255,255,255,.04);
+    padding:3px 8px; border-radius:999px; border:1px solid var(--border);
+  }
+
+  /* input queue */
+  .queue-track{
+    display:flex; flex-wrap:wrap; gap:10px; align-content:flex-start;
+    flex:1;
+  }
+  .tile{
+    width:46px; height:46px; border-radius:11px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-mono); font-weight:700; font-size:19px;
+    position:relative; user-select:none;
+  }
+  .tile.queued{
+    background:var(--panel-2); color:var(--text-dim);
+    border:1px solid var(--border);
+  }
+  .tile.queued.next{
+    border-color:var(--push); color:var(--text);
+    box-shadow:0 0 0 3px rgba(124,108,246,.15);
+    animation: nextPulse 1.3s ease-in-out infinite;
+  }
+  @keyframes nextPulse{ 0%,100%{ box-shadow:0 0 0 3px rgba(124,108,246,.12);} 50%{ box-shadow:0 0 0 6px rgba(124,108,246,.22);} }
+  .tile.consumed{ opacity:.15; transform:scale(.7); filter:blur(1px); transition: all .35s var(--ease-smooth); }
+
+  .queue-empty, .stack-empty-msg, .output-empty{
+    margin:auto; text-align:center; color:var(--text-dimmer);
+    font-size:13px; display:flex; flex-direction:column; align-items:center; gap:10px;
+  }
+  .queue-empty .ic, .stack-empty-msg .ic, .output-empty .ic{ opacity:.5; }
+
+  /* stack column */
+  .stack-col{ align-items:center; }
+  .stack-viewport{
+    flex:1; display:flex; flex-direction:column-reverse; align-items:center;
+    justify-content:flex-start; gap:8px; width:100%;
+    padding:6px 0 10px;
+    position:relative;
+  }
+  .stack-tile{
+    width:74%; max-width:220px; height:48px;
+    border-radius:12px;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    font-family:var(--font-mono); font-weight:700; font-size:19px; letter-spacing:.04em;
+    background:linear-gradient(160deg, var(--push), var(--push-2) 100%);
+    color:#fff;
+    box-shadow:
+      0 8px 18px -8px rgba(0,0,0,.55),
+      inset 0 1px 0 rgba(255,255,255,.25),
+      inset 0 -10px 14px -10px rgba(0,0,0,.35);
+    animation: dropIn .5s var(--ease-bounce) both;
+    position:relative;
+  }
+  .stack-tile .idx{
+    position:absolute; left:8px; top:6px; font-size:9px; opacity:.6; font-weight:500;
+  }
+  .stack-tile.leaving{
+    animation: riseOut .42s var(--ease-smooth) forwards;
+  }
+  @keyframes dropIn{
+    0%{ opacity:0; transform:translateY(-46px) scale(.75) rotate(-4deg); }
+    60%{ opacity:1; transform:translateY(4px) scale(1.03) rotate(1deg); }
+    100%{ opacity:1; transform:translateY(0) scale(1) rotate(0); }
+  }
+  @keyframes riseOut{
+    0%{ opacity:1; transform:translateY(0) scale(1); }
+    100%{ opacity:0; transform:translateY(-40px) scale(.7); }
+  }
+  .top-pointer{
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+    color:var(--pop); margin-bottom:2px;
+    animation: floaty 1.8s ease-in-out infinite;
+  }
+  .top-pointer span{ font-family:var(--font-mono); font-size:10px; letter-spacing:.15em; }
+  @keyframes floaty{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(5px);} }
+
+  .stack-base{
+    width:82%; max-width:240px; height:10px; border-radius:0 0 10px 10px;
+    margin-top:6px;
+    background:linear-gradient(180deg, var(--border), transparent);
+    border-bottom:3px solid var(--border);
+    position:relative;
+  }
+  .stack-base::after{
+    content:"STACK";
+    position:absolute; top:10px; left:50%; transform:translateX(-50%);
+    font-family:var(--font-mono); font-size:9px; letter-spacing:.25em;
+    color:var(--text-dimmer);
+  }
+
+  /* output column */
+  .output-track{
+    display:flex; flex-wrap:wrap; gap:10px; align-content:flex-start; flex:1;
+  }
+  .tile.popped{
+    background:linear-gradient(160deg, var(--pop), var(--pop-2));
+    color:#06231e;
+    box-shadow:0 6px 16px -8px var(--pop-glow), inset 0 1px 0 rgba(255,255,255,.4);
+    animation: popIn .42s var(--ease-bounce) both;
+  }
+  @keyframes popIn{
+    0%{ opacity:0; transform:translateX(-16px) scale(.6);}
+    60%{ opacity:1; transform:translateX(2px) scale(1.08);}
+    100%{ opacity:1; transform:translateX(0) scale(1);}
+  }
+  .done-flourish{
+    display:flex; align-items:center; gap:6px; margin-top:14px;
+    color:var(--pop); font-family:var(--font-mono); font-size:12px;
+    animation: fadeUp .5s var(--ease-smooth) both;
+  }
+  .sparkle-ic{ animation: sparkleSpin 2.6s linear infinite; }
+  @keyframes sparkleSpin{ from{ transform:rotate(0);} to{ transform:rotate(360deg);} }
+
+  /* ---------- controls ---------- */
+  .controls-bar{
+    margin-top:22px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:var(--radius-lg);
+    padding:18px 22px;
+    display:flex; flex-wrap:wrap; align-items:center; gap:18px;
+  }
+  .ctrl-btn{
+    width:42px; height:42px; border-radius:12px;
+    background:var(--panel-2); border:1px solid var(--border); color:var(--text);
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    transition: all .18s var(--ease-smooth);
+  }
+  .ctrl-btn:hover:not(:disabled){ border-color:var(--push); color:var(--push); transform:translateY(-2px); }
+  .ctrl-btn:active:not(:disabled){ transform:scale(.92); }
+  .ctrl-btn:disabled{ opacity:.35; cursor:not-allowed; }
+  .ctrl-btn.play{ background:linear-gradient(145deg, var(--push), var(--push-2)); border:none; color:#fff; }
+  .ctrl-btn.play:hover{ color:#fff; box-shadow:0 8px 20px -8px var(--push-glow); }
+
+  .speed-wrap{ display:flex; align-items:center; gap:10px; }
+  .speed-label{ font-family:var(--font-mono); font-size:11px; color:var(--text-dimmer); display:flex; align-items:center; gap:5px; white-space:nowrap; }
+  input[type="range"]{
+    -webkit-appearance:none; width:120px; height:4px; border-radius:2px;
+    background:var(--border); outline:none;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:15px; height:15px; border-radius:50%;
+    background:var(--pop); cursor:pointer; box-shadow:0 0 0 4px rgba(31,224,196,.18);
+    transition: transform .15s ease;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover{ transform:scale(1.15); }
+
+  .progress-track{
+    flex:1; min-width:160px; height:6px; border-radius:3px;
+    background:var(--panel-2); border:1px solid var(--border);
+    overflow:hidden; position:relative;
+  }
+  .progress-fill{
+    height:100%; border-radius:3px;
+    background:linear-gradient(90deg, var(--push), var(--pop));
+    transition: width .3s var(--ease-smooth);
+  }
+
+  .narration{
+    width:100%; margin-top:4px;
+    font-family:var(--font-mono); font-size:12.5px; color:var(--text-dim);
+    min-height:18px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .narration .ic{ color:var(--pop); flex-shrink:0; }
+  .narration .txt{
+    display:inline-block; overflow:hidden; white-space:nowrap;
+    border-right:2px solid var(--pop);
+    animation: typing .5s steps(30,end), caretBlink .8s step-end infinite;
+  }
+  @keyframes typing{ from{ width:0; } to{ width:100%; } }
+  @keyframes caretBlink{ 50%{ border-color:transparent; } }
+
+  /* ---------- details grid ---------- */
+  .details-grid{
+    display:grid; grid-template-columns:1.3fr 1fr; gap:18px; margin-top:22px;
+  }
+  @media (max-width:860px){ .details-grid{ grid-template-columns:1fr; } }
+
+  .code-card, .info-card{
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:var(--radius-lg); padding:20px 22px;
+  }
+  .card-head{ display:flex; align-items:center; gap:9px; margin-bottom:14px; color:var(--text-dim); }
+  .card-head .ic{ color:var(--push); }
+  .card-head span{ font-family:var(--font-mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
+
+  pre.code{
+    margin:0; font-family:var(--font-mono); font-size:13px; line-height:1.9;
+    color:var(--text-dimmer); overflow-x:auto;
+  }
+  .code .ln{ display:block; padding:1px 10px; border-radius:6px; transition: all .25s ease; }
+  .code .kw{ color:#c792ea; }
+  .code .fn{ color:#82aaff; }
+  .code .str{ color:var(--pop); }
+  .code .ln.active-push{ background:rgba(124,108,246,.16); color:var(--text); box-shadow:inset 2px 0 0 var(--push); }
+  .code .ln.active-pop{ background:rgba(31,224,196,.14); color:var(--text); box-shadow:inset 2px 0 0 var(--pop); }
+
+  .badge-row{ display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; }
+  .badge{
+    font-family:var(--font-mono); font-size:11.5px; padding:6px 12px;
+    border-radius:999px; border:1px solid var(--border); color:var(--text-dim);
+    display:flex; align-items:center; gap:6px;
+  }
+  .badge b{ color:var(--text); }
+
+  .steps-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:14px; }
+  .steps-list li{ display:flex; gap:12px; align-items:flex-start; }
+  .step-ic{
+    width:30px; height:30px; border-radius:9px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--panel-2); border:1px solid var(--border); color:var(--push);
+    margin-top:1px;
+  }
+  .steps-list p{ margin:0; font-size:13.5px; color:var(--text-dim); line-height:1.6; }
+  .steps-list b{ color:var(--text); font-weight:600; }
+
+  footer{
+    margin-top:52px; padding:30px 0 46px; text-align:center;
+    color:var(--text-dimmer); font-size:12.5px; font-family:var(--font-mono);
+    border-top:1px solid var(--border-soft);
+  }
+  footer .ic{ vertical-align:-3px; margin-right:5px; color:var(--push); }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:.001s !important; animation-iteration-count:1 !important; transition-duration:.001s !important; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+(function () {
+  const MAX_LEN = 12;
+  const SPEEDS = { 1: 900, 2: 550, 3: 280 };
+  const root = document.getElementById('root');
+  const state = {
+    inputValue: 'hello',
+    word: [],
+    progress: 0,
+    playing: false,
+    speedTier: 2,
+    shake: false,
+    error: ''
+  };
+  let timer = null;
+
+  function svg(name, size = 20, className = '') {
+    const icons = {
+      layers: '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic ' + className + '"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>',
+      play: '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic ' + className + '"><path d="M6 3.5v17l15-8.5-15-8.5Z"/></svg>',
+      pause: '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic ' + className + '"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
+      reset: '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic ' + className + '"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>',
+      step: '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic ' + className + '"><path d="M5 4v16l11-8L5 4Z"/><path d="M19 4v16"/></svg>',
+      alert: '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic ' + className + '"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.9 18a2 2 0 0 0 1.7 3h16.8a2 2 0 0 0 1.7-3L14.1 3.9a2 2 0 0 0-3.8 0Z"/></svg>',
+      sparkle: '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic ' + className + '"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg>',
+      type: '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic ' + className + '"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>',
+      down: '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic ' + className + '"><path d="M12 3v12"/><path d="M6 11l6 6 6-6"/><path d="M4 21h16"/></svg>',
+      up: '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic ' + className + '"><path d="M12 21V9"/><path d="M18 13l-6-6-6 6"/><path d="M4 3h16"/></svg>',
+      inbox: '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic ' + className + '"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6l3.5-7Z"/></svg>',
+      output: '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic ' + className + '"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h5"/></svg>',
+      gauge: '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic ' + className + '"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M12 4a9 9 0 0 0-8.7 6.7M4 20a9 9 0 0 1 16-5.3M12 12l3-3"/></svg>',
+      code: '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic ' + className + '"><path d="m8 6-6 6 6 6"/><path d="m16 6 6 6-6 6"/></svg>',
+      info: '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic ' + className + '"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>',
+      check: '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ic ' + className + '"><path d="M20 6 9 17l-5-5"/></svg>'
+    };
+    return icons[name] || '';
+  }
+
+  function clearTimer() {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  }
+
+  function schedules() {
+    clearTimer();
+    const n = state.word.length;
+    const total = n * 2;
+    if (!state.playing || n === 0) return;
+    if (state.progress >= total) {
+      state.playing = false;
+      renderApp();
+      return;
+    }
+    timer = setTimeout(function () {
+      state.progress = Math.min(state.progress + 1, total);
+      if (state.progress >= total) {
+        state.playing = false;
+      }
+      renderApp();
+    }, SPEEDS[state.speedTier]);
+  }
+
+  function commitWord(raw) {
+    const cleaned = raw.trim();
+    if (!cleaned) {
+      state.error = 'Type a word first';
+      state.shake = true;
+      renderApp();
+      setTimeout(function () {
+        state.shake = false;
+        renderApp();
+      }, 450);
+      return;
+    }
+    if (cleaned.length > MAX_LEN) {
+      state.error = 'Keep it to ' + MAX_LEN + ' characters for a smooth animation';
+      state.shake = true;
+      renderApp();
+      setTimeout(function () {
+        state.shake = false;
+        renderApp();
+      }, 450);
+      return;
+    }
+    state.error = '';
+    state.word = cleaned.split('');
+    state.progress = 0;
+    state.playing = true;
+    renderApp();
+  }
+
+  function reset() {
+    clearTimer();
+    state.playing = false;
+    state.progress = 0;
+    renderApp();
+  }
+
+  function stepOnce() {
+    if (!state.word.length) return;
+    clearTimer();
+    state.playing = false;
+    state.progress = Math.min(state.progress + 1, state.word.length * 2);
+    renderApp();
+  }
+
+  function togglePlay() {
+    if (!state.word.length) return;
+    const total = state.word.length * 2;
+    if (state.progress >= total) {
+      state.progress = 0;
+    }
+    state.playing = !state.playing;
+    renderApp();
+  }
+
+  function narrationText() {
+    const n = state.word.length;
+    const total = n * 2;
+    if (!n) return 'Enter a word above to begin the visualization.';
+    if (state.progress === 0) return 'Ready — "' + state.word.join('') + '" will be pushed onto the stack, letter by letter.';
+    if (state.progress <= n) {
+      var ch = state.word[state.progress - 1];
+      return "PUSH  '" + ch + "'  →  onto the stack   (top is now '" + ch + "')";
+    }
+    if (state.progress < total) {
+      var idx = n - (state.progress - n);
+      var ch = state.word[idx];
+      return "POP  '" + ch + "'  →  append to output";
+    }
+    return 'Done — "' + state.word.join('') + '" reversed to "' + state.word.slice().reverse().join('') + '"';
+  }
+
+  function renderApp() {
+    const n = state.word.length;
+    const total = n * 2;
+    const started = n > 0;
+    const progress = state.progress;
+    const pushPhase = progress <= n;
+    const stackLen = progress <= n ? progress : n - (progress - n);
+    const outputLen = progress > n ? progress - n : 0;
+    const inputRemaining = n - Math.min(progress, n);
+    const isDone = started && progress >= total;
+    const stackLetters = state.word.slice(0, stackLen);
+    const outputArr = [];
+    for (let i = 0; i < outputLen; i++) {
+      outputArr.push(state.word[n - 1 - i]);
+    }
+    const progressPct = started ? Math.round((progress / total) * 100) : 0;
+    const html = `
+      <div class="app-shell">
+        <nav class="topbar">
+          <div class="topbar-inner">
+            <div class="brand">
+              <div class="brand-mark">${svg('layers', 18)}</div>
+              <div>
+                <div class="brand-name">StackReverse</div>
+                <div class="brand-sub">LIFO · VISUALIZER</div>
+              </div>
+            </div>
+            <div class="topbar-badge"><span class="dot"></span> interactive demo</div>
+          </div>
+        </nav>
+
+        <header class="hero wrap">
+          <div class="eyebrow">${svg('layers', 13)} DATA STRUCTURE VISUALIZER</div>
+          <h1 class="headline">Reverse a word,<br/><span class="accent">one push at a time.</span></h1>
+          <p class="sub">
+            A stack is Last-In, First-Out. Push every letter of a word onto it, then pop them
+            back off — they come out in reverse. Watch it happen below.
+          </p>
+
+          <form id="word-form" class="input-panel">
+            <div class="input-row">
+              <div class="input-icon-wrap">${svg('type', 18)}</div>
+              <input
+                class="word-input${state.shake ? ' shake' : ''}"
+                value="${escapeHtml(state.inputValue)}"
+                maxlength="${MAX_LEN}"
+                placeholder="type a word…"
+                aria-label="Word to reverse"
+              />
+              <button type="submit" class="btn btn-primary">${svg('play', 16)} Visualize</button>
+            </div>
+            <div class="hint-row">
+              ${state.error ? '<span class="hint warn">' + svg('alert', 13) + ' ' + escapeHtml(state.error) + '</span>' : '<span class="hint">letters only, up to ' + MAX_LEN + ' characters</span>'}
+              <span class="hint">${state.inputValue.length}/${MAX_LEN}</span>
+            </div>
+          </form>
+        </header>
+
+        <section class="stage-section wrap">
+          <div class="result-banner">
+            ${isDone ? '<div class="result-word">' + svg('check', 26) + state.word.slice().reverse().join('') + '</div>' : ''}
+          </div>
+
+          <div class="stage">
+            <div class="col">
+              <div class="col-head">
+                ${svg('inbox', 16, 'ic')}
+                <span class="col-title">Input <b>Queue</b></span>
+                <span class="col-count">${inputRemaining}</span>
+              </div>
+              ${!started ? '<div class="queue-empty">' + svg('inbox', 26, 'ic') + ' waiting for a word</div>' : '<div class="queue-track">' + state.word.map(function (ch, i) {
+                  const isConsumed = i < Math.min(progress, n);
+                  const isNext = i === Math.min(progress, n) && progress < n;
+                  return '<div class="tile ' + (isConsumed ? 'consumed' : 'queued' + (isNext ? ' next' : '')) + '">' + ch.toUpperCase() + '</div>';
+                }).join('') + '</div>'}
+            </div>
+
+            <div class="col stack-col">
+              <div class="col-head" style="width:100%">
+                ${svg('layers', 16, 'ic')}
+                <span class="col-title">The <b>Stack</b></span>
+                <span class="col-count">${stackLen}</span>
+              </div>
+              ${stackLen === 0 ? '<div class="stack-empty-msg">' + svg('layers', 26, 'ic') + ' empty stack</div>' : '<div class="top-pointer">' + svg('down', 16) + '<span>TOP</span></div>'}
+              <div class="stack-viewport">
+                ${stackLetters.map(function (ch, i) { return '<div class="stack-tile"><span class="idx">' + i + '</span>' + ch.toUpperCase() + '</div>'; }).join('')}
+              </div>
+              <div class="stack-base"></div>
+            </div>
+
+            <div class="col">
+              <div class="col-head">
+                ${svg('output', 16, 'ic')}
+                <span class="col-title">Reversed <b>Output</b></span>
+                <span class="col-count">${outputLen}</span>
+              </div>
+              ${outputLen === 0 ? '<div class="output-empty">' + svg('output', 26, 'ic') + ' nothing yet</div>' : '<div class="output-track">' + outputArr.map(function (ch) { return '<div class="tile popped">' + ch.toUpperCase() + '</div>'; }).join('') + '</div>'}
+              ${isDone ? '<div class="done-flourish"><span class="sparkle-ic">' + svg('sparkle', 14) + '</span> reversal complete</div>' : ''}
+            </div>
+          </div>
+
+          <div class="controls-bar">
+            <button class="ctrl-btn" data-action="reset" ${!started ? 'disabled' : ''} title="Reset" aria-label="Reset">${svg('reset', 17)}</button>
+            <button class="ctrl-btn play" data-action="toggle" ${!started ? 'disabled' : ''} title="Play / Pause" aria-label="Play or pause">${state.playing ? svg('pause', 17) : svg('play', 17)}</button>
+            <button class="ctrl-btn" data-action="step" ${!started || isDone ? 'disabled' : ''} title="Step forward" aria-label="Step forward">${svg('step', 17)}</button>
+
+            <div class="progress-track" aria-label="Progress">
+              <div class="progress-fill" style="width:${progressPct}%"></div>
+            </div>
+
+            <div class="speed-wrap">
+              <span class="speed-label">${svg('gauge', 13)} speed</span>
+              <input type="range" min="1" max="3" step="1" value="${state.speedTier}" class="speed-range" />
+            </div>
+
+            <div class="narration">
+              ${(pushPhase && started && !isDone) ? svg('down', 14, 'ic') : (started && !isDone ? svg('up', 14, 'ic') : svg('info', 14, 'ic'))}
+              <span class="txt">${narrationText()}</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="wrap">
+          <div class="details-grid">
+            <div class="code-card">
+              <div class="card-head">${svg('code', 15)}<span>How it works — pseudocode</span></div>
+              <pre class="code">
+<span class="ln"><span class="kw">function</span> <span class="fn">reverseWord</span>(word):</span>
+<span class="ln">  stack = <span class="kw">new</span> Stack()</span>
+<span class="ln ${started && progress > 0 && progress <= n ? 'active-push' : ''}">  <span class="kw">for</span> ch <span class="kw">in</span> word:</span>
+<span class="ln ${started && progress > 0 && progress <= n ? 'active-push' : ''}">    stack.<span class="fn">push</span>(ch)</span>
+<span class="ln">  </span>
+<span class="ln">  result = <span class="str">""</span></span>
+<span class="ln ${started && progress > n ? 'active-pop' : ''}">  <span class="kw">while</span> !stack.isEmpty():</span>
+<span class="ln ${started && progress > n ? 'active-pop' : ''}">    result += stack.<span class="fn">pop</span>()</span>
+<span class="ln">  </span>
+<span class="ln">  <span class="kw">return</span> result</span>
+              </pre>
+              <div class="badge-row">
+                <span class="badge">time: <b>O(n)</b></span>
+                <span class="badge">space: <b>O(n)</b></span>
+                <span class="badge">principle: <b>LIFO</b></span>
+              </div>
+            </div>
+
+            <div class="info-card">
+              <div class="card-head">${svg('info', 15)}<span>Why it reverses</span></div>
+              <ul class="steps-list">
+                <li>
+                  <div class="step-ic">${svg('down', 15)}</div>
+                  <p><b>Push in order.</b> Each letter goes on top of the previous one — the first letter ends up buried at the bottom.</p>
+                </li>
+                <li>
+                  <div class="step-ic">${svg('layers', 15)}</div>
+                  <p><b>LIFO order.</b> A stack only ever exposes its top element, so the last letter pushed is the first one available.</p>
+                </li>
+                <li>
+                  <div class="step-ic">${svg('up', 15)}</div>
+                  <p><b>Pop it all off.</b> Popping repeatedly returns letters in the exact opposite order they arrived — the reversed word.</p>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <footer>
+          ${svg('layers', 13, 'ic')} Built to demonstrate stack-based string reversal — push, then pop.
+        </footer>
+      </div>
+    `;
+    root.innerHTML = html;
+    bindEvents();
+    if (state.playing) {
+      schedules();
+    }
+  }
+
+  function bindEvents() {
+    const form = document.getElementById('word-form');
+    if (form) {
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        commitWord(document.querySelector('.word-input').value);
+      });
+    }
+
+    const input = document.querySelector('.word-input');
+    if (input) {
+      input.addEventListener('input', function () {
+        state.inputValue = input.value;
+        const hintText = document.querySelector('.hint');
+        if (hintText && !state.error) {
+          hintText.textContent = 'letters only, up to ' + MAX_LEN + ' characters';
+        }
+        const count = document.querySelectorAll('.hint')[1];
+        if (count) {
+          count.textContent = input.value.length + '/' + MAX_LEN;
+        }
+      });
+    }
+
+    document.querySelectorAll('[data-action]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        const action = button.getAttribute('data-action');
+        if (action === 'reset') return reset();
+        if (action === 'toggle') return togglePlay();
+        if (action === 'step') return stepOnce();
+      });
+    });
+
+    const range = document.querySelector('.speed-range');
+    if (range) {
+      range.addEventListener('input', function () {
+        state.speedTier = Number(range.value);
+        if (state.playing) {
+          schedules();
+        }
+      });
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  renderApp();
+})();
+</script>
+</body>
+</html>
